@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light" />
+  <title>DevoMe</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300;0,400;0,500;1,400&display=swap" />
+  <style>
+    :root {
+      --bg: #f7f3ee;
+      --ink: #2e2925;
+      --muted: #75695f;
+      --faint: #e2d9ce;
+      --accent: #9a5f33;
+    }
+    * { box-sizing: border-box; }
+    html { background: var(--bg); }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      font: 400 16px/1.75 "Poppins", system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Soft light behind the page that slowly breathes and drifts between random hues.
+       Registering the colours with @property lets the browser fade smoothly between them. */
+    @property --g1 { syntax: "<color>"; inherits: true; initial-value: rgba(240, 178, 110, 0.38); }
+    @property --g2 { syntax: "<color>"; inherits: true; initial-value: rgba(246, 196, 150, 0.30); }
+    @property --g3 { syntax: "<color>"; inherits: true; initial-value: rgba(232, 160, 120, 0.24); }
+    @property --g4 { syntax: "<color>"; inherits: true; initial-value: rgba(255, 214, 160, 0.32); }
+    @property --g5 { syntax: "<color>"; inherits: true; initial-value: rgba(238, 182, 132, 0.22); }
+    body {
+      --hue-fade: 20s; /* how long each colour change takes */
+      transition: --g1 var(--hue-fade) ease-in-out, --g2 var(--hue-fade) ease-in-out,
+                  --g3 var(--hue-fade) ease-in-out, --g4 var(--hue-fade) ease-in-out,
+                  --g5 var(--hue-fade) ease-in-out;
+    }
+    body::before, body::after {
+      content: ""; position: fixed; inset: -20vmax; z-index: 0; pointer-events: none;
+      filter: blur(60px);
+    }
+    body::before {
+      background:
+        radial-gradient(40vmax 30vmax at 50% 8%, var(--g1), transparent 70%),
+        radial-gradient(30vmax 26vmax at 18% 42%, var(--g2), transparent 70%),
+        radial-gradient(34vmax 28vmax at 85% 62%, var(--g3), transparent 70%);
+      animation: drift 22s ease-in-out infinite alternate;
+    }
+    body::after {
+      background:
+        radial-gradient(28vmax 22vmax at 70% 22%, var(--g4), transparent 70%),
+        radial-gradient(32vmax 26vmax at 30% 88%, var(--g5), transparent 70%);
+      animation: drift 30s ease-in-out infinite alternate-reverse;
+    }
+    @keyframes drift {
+      from { transform: translate3d(-2vmax, -1vmax, 0) scale(1); opacity: .85; }
+      to   { transform: translate3d(2vmax, 2vmax, 0) scale(1.08); opacity: 1; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      body::before, body::after { animation: none; }
+    }
+
+    ::selection { background: var(--accent); color: var(--bg); }
+    main { position: relative; z-index: 1; max-width: 560px; margin: 0 auto; padding: 18vh 24px 120px; }
+
+    h1 {
+      font-size: 0.95rem; font-weight: 400; letter-spacing: 0.2em;
+      color: var(--accent); margin: 0 0 72px;
+    }
+
+    label {
+      display: block; font-size: 0.8rem; letter-spacing: 0.08em;
+      color: var(--muted); margin-bottom: 12px;
+    }
+    textarea, select, button {
+      font: inherit; color: inherit; background: transparent;
+    }
+    textarea {
+      display: block; width: 100%; min-height: 3.6em; padding: 0 0 10px;
+      border: 0; border-bottom: 1px solid var(--faint); border-radius: 0;
+      resize: none; field-sizing: content; font-size: 1.25rem; line-height: 1.6;
+      transition: border-color .3s;
+    }
+    textarea::placeholder { color: var(--muted); opacity: .55; }
+    textarea:focus { outline: none; border-color: var(--accent); }
+
+    .row {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 16px; margin-top: 28px; flex-wrap: wrap;
+    }
+    .select-wrap { position: relative; display: inline-flex; align-items: center; color: var(--muted); }
+    select {
+      border: 0; padding: 4px 22px 4px 0; color: var(--muted); cursor: pointer;
+      font-size: 0.9rem; appearance: none; max-width: 100%;
+    }
+    .select-wrap svg {
+      position: absolute; right: 2px; width: 12px; height: 12px; pointer-events: none;
+      transition: transform .2s;
+    }
+    .select-wrap:hover { color: var(--ink); }
+    .select-wrap:hover select { color: var(--ink); }
+    .select-wrap:hover svg { transform: translateY(1px); }
+    select:focus-visible, button:focus-visible { outline: 1px solid var(--accent); outline-offset: 4px; }
+    select option { background: var(--bg); color: var(--ink); }
+    button {
+      border: 0; padding: 4px 0; cursor: pointer; color: var(--accent);
+      font-size: 0.95rem; letter-spacing: 0.04em; transition: opacity .3s;
+    }
+    button:hover { opacity: .7; }
+    button:disabled { opacity: .35; cursor: wait; }
+
+    .status { color: var(--muted); font-size: 0.9rem; margin: 48px 0 0; min-height: 1.8em; }
+    .status.loading::after { content: ""; animation: dots 1.4s steps(4) infinite; }
+    @keyframes dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
+    .error { color: #b04a2a; }
+
+    .crisis {
+      margin-top: 56px; padding-left: 16px; border-left: 1px solid var(--accent);
+      font-size: 0.95rem; color: var(--ink);
+    }
+    .crisis a { color: var(--accent); text-decoration: none; border-bottom: 1px solid var(--faint); }
+
+    article { margin-top: 72px; animation: fade 1.2s ease both; }
+    @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    article h2 { font-size: 1.5rem; font-weight: 500; letter-spacing: -0.01em; line-height: 1.3; margin: 0 0 8px; }
+    .summary { color: var(--muted); margin: 0 0 56px; }
+
+    blockquote { margin: 0 0 64px; font-size: 1.15rem; line-height: 1.8; font-weight: 300; }
+    blockquote sup { color: var(--accent); font-size: 0.6em; margin-right: 3px; opacity: .8; }
+    .ref { display: block; margin-top: 18px; font-size: 0.8rem; letter-spacing: 0.08em; color: var(--muted); }
+
+    h3 {
+      font-size: 0.75rem; font-weight: 400; letter-spacing: 0.2em;
+      color: var(--accent); margin: 56px 0 14px;
+    }
+    #reflection p { margin: 0 0 1.2em; }
+    .prayer { font-style: italic; color: #5c524a; }
+    .why { display: block; margin-top: 6px; font-size: 0.75rem; color: var(--muted); opacity: .85; font-weight: 400; }
+    .credit { margin-top: 120px; font-size: 0.72rem; color: var(--muted); text-align: center; }
+    .credit a { color: inherit; text-decoration: none; border-bottom: 1px solid var(--faint); }
+    .divider { width: 24px; height: 1px; background: var(--faint); margin: 96px auto 0; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>DevoMe</h1>
+
+  <form id="form">
+    <label for="feeling">how are you feeling today?</label>
+    <textarea id="feeling" maxlength="2000" required rows="2"
+      placeholder="seeking first His kingdom..."></textarea>
+    <div class="row">
+      <span class="select-wrap">
+        <select id="translation" aria-label="Translation"></select>
+        <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+      <button id="submit" type="submit">find my devo →</button>
+    </div>
+  </form>
+
+  <p id="status" class="status" role="status" aria-live="polite"></p>
+
+  <div id="crisis" class="crisis" hidden>
+    You don't have to carry this alone. If you're thinking about harming yourself or you're in danger,
+    please reach out now. In the US, call or text 988. Elsewhere, find a local line at
+    <a href="https://findahelpline.com" target="_blank" rel="noopener">findahelpline.com</a>,
+    or call your local emergency number.
+  </div>
+
+  <article id="result" hidden>
+    <h2 id="title"></h2>
+    <p id="summary" class="summary"></p>
+    <blockquote>
+      <div id="passage"></div>
+      <span id="reference" class="ref"></span>
+      <span id="why" class="why"></span>
+    </blockquote>
+    <h3>Reflection</h3>
+    <div id="reflection"></div>
+    <h3>Prayer</h3>
+    <p id="prayer" class="prayer"></p>
+    <h3>For today</h3>
+    <p id="takeaway"></p>
+    <div class="divider"></div>  </article>
+
+  <footer class="credit">
+    Psalms chosen with topic data from <a href="https://www.openbible.info/topics" target="_blank" rel="noopener">OpenBible.info</a>,
+    <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.
+  </footer>
+</main>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const form = $("form"), select = $("translation"), statusEl = $("status"), submit = $("submit");
+
+  // Background glow: every so often pick a new random palette and let CSS fade to it slowly.
+  // A random base hue keeps the blobs related to each other; each one wanders ±50° from it.
+  const GLOW_STRENGTH = [0.38, 0.30, 0.24, 0.32, 0.22];
+  const HUE_FADE_MS = 20_000;
+  const rand = (min, max) => min + Math.random() * (max - min);
+  function shiftGlow() {
+    const base = rand(0, 360);
+    GLOW_STRENGTH.forEach((alpha, i) => {
+      const hue = (base + rand(-50, 50) + 360) % 360;
+      document.body.style.setProperty(
+        `--g${i + 1}`, `hsl(${hue.toFixed(0)} ${rand(70, 90).toFixed(0)}% ${rand(70, 80).toFixed(0)}% / ${alpha})`,
+      );
+    });
+  }
+  setTimeout(shiftGlow, 3000); // first change shortly after load, starting from the warm amber
+  setInterval(shiftGlow, HUE_FADE_MS + 4000); // finish each fade, rest a moment, then drift again
+
+  // Populate translation dropdown and remember the user's choice.
+  const STORAGE_KEY = "devome.translation.v4";
+  fetch("/api/translations").then((r) => r.json()).then(({ default: fallback, translations }) => {
+    for (const t of translations) select.add(new Option(t.name, t.id));
+    const saved = translations.find((t) => t.id === localStorage.getItem(STORAGE_KEY));
+    select.value = saved ? saved.id : fallback;
+  });
+  select.addEventListener("change", () => localStorage.setItem(STORAGE_KEY, select.value));
+
+  // Enter submits; shift+enter adds a new line.
+  $("feeling").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); }
+  });
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    submit.disabled = true;
+    statusEl.className = "status loading";
+    statusEl.textContent = "Finding a passage for you";
+    // The local AI takes several seconds to write; let people know it's still working.
+    const slow = setTimeout(() => { statusEl.textContent = "Writing your devotional"; }, 3000);
+    form.addEventListener("devome:done", () => clearTimeout(slow), { once: true });
+    $("result").hidden = true;
+    $("crisis").hidden = true;
+
+    try {
+      const res = await fetch("/api/devotional", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ feeling: $("feeling").value, translation: select.value, recent: getRecent() }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Something went wrong.");
+      render(data);
+      statusEl.className = "status";
+      statusEl.textContent = "";
+    } catch (err) {
+      statusEl.className = "status error";
+      statusEl.textContent = err.message;
+    } finally {
+      form.dispatchEvent(new Event("devome:done"));
+      submit.disabled = false;
+    }
+  });
+
+  // Remember the last 20 psalms shown so the next devotional brings something new.
+  const RECENT_KEY = "devome.recentPsalms";
+  const getRecent = () => JSON.parse(localStorage.getItem(RECENT_KEY) || "[]");
+  const addRecent = (id) =>
+    localStorage.setItem(RECENT_KEY, JSON.stringify([id, ...getRecent().filter((r) => r !== id)].slice(0, 20)));
+
+  const listify = (items) =>
+    items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
+
+  function render(d) {
+    addRecent(d.passageId);
+    $("why").textContent = d.matched.length
+      ? `Chosen because OpenBible.info readers link it with feeling ${listify(d.matched)}`
+      : "";
+    $("crisis").hidden = !d.inCrisis;
+    $("title").textContent = d.title;
+    $("summary").textContent = d.feelingSummary;
+
+    const passage = $("passage");
+    passage.replaceChildren();
+    for (const v of d.passage.verses) {
+      const sup = document.createElement("sup");
+      sup.textContent = v.verse;
+      passage.append(sup, v.text + " ");
+    }
+    $("reference").textContent = `${d.passage.reference} · ${d.passage.translationName}`;
+    const reflection = $("reflection");
+    reflection.replaceChildren(...d.reflection.map((p) => {
+      const el = document.createElement("p");
+      el.textContent = p;
+      return el;
+    }));
+    $("prayer").textContent = d.prayer;
+    $("takeaway").textContent = d.takeaway;
+    $("result").hidden = false;
+    $("result").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+</script>
+</body>
+</html>

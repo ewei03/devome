@@ -1,0 +1,8 @@
+node_modules/
+.env
+
+# Machine learning: environment, checkpoints and downloaded data (recreate with ml/prepare.py + ml/train.py)
+ml/.venv/
+ml/checkpoints/
+ml/data/
+ml/model/

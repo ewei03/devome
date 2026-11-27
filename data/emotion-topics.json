@@ -1,0 +1,431 @@
+{
+  "_about": "Maps DevoMe's emotions to OpenBible.info topics (https://www.openbible.info/topics, CC BY 4.0). Edit freely, then run `npm run build:emotions`. Topic names are matched case-insensitively. Optional \"examples\" are everyday phrasings used only to recognise the emotion in what someone writes; they don't affect the emotion map.",
+  "emotions": {
+    "anxious": {
+      "label": "anxious",
+      "topics": [
+        "anxiety",
+        "anxious",
+        "being anxious",
+        "anxiety and depression",
+        "fear and anxiety",
+        "worry",
+        "worrying",
+        "worry and anxiety",
+        "being nervous",
+        "nervous",
+        "nervousness",
+        "panic attacks",
+        "stress",
+        "overcoming stress"
+      ],
+      "examples": [
+        "my mind won't stop racing",
+        "nervous about tomorrow",
+        "worried about everything"
+      ]
+    },
+    "afraid": {
+      "label": "afraid",
+      "topics": [
+        "afraid",
+        "being afraid",
+        "being scared",
+        "fear",
+        "fears",
+        "fear and anxiety",
+        "dealing with fear",
+        "living in fear",
+        "overcoming fear",
+        "spirit of fear",
+        "fear not",
+        "danger"
+      ]
+    },
+    "sad": {
+      "label": "sad",
+      "topics": [
+        "sad",
+        "sadness",
+        "feeling sad",
+        "sorrow",
+        "grief and sorrow",
+        "crying",
+        "cry",
+        "tears",
+        "weeping",
+        "downhearted",
+        "unhappiness",
+        "mourning"
+      ]
+    },
+    "grieving": {
+      "label": "grieving a loss",
+      "topics": [
+        "grief",
+        "grieving",
+        "grief and sorrow",
+        "mourning",
+        "death of a loved one",
+        "death of loved ones",
+        "losing a loved one",
+        "loss of a loved one",
+        "losing the one you love",
+        "loss",
+        "death of a friend",
+        "death of a child",
+        "loss of a child",
+        "losing a baby",
+        "the death of a baby",
+        "infant death",
+        "dealing with death",
+        "dealing with death of parent",
+        "grieving for parent",
+        "deceased loved ones",
+        "our deceased loved ones",
+        "funeral",
+        "funerals",
+        "untimely death",
+        "early death",
+        "valley of shadow of death",
+        "valley of death",
+        "comfort the dying",
+        "widow",
+        "widows",
+        "widowers",
+        "god caring for widows"
+      ]
+    },
+    "lonely": {
+      "label": "lonely",
+      "topics": [
+        "loneliness",
+        "lonely",
+        "being lonely",
+        "feeling lonely",
+        "alone",
+        "being alone",
+        "feeling alone",
+        "living alone",
+        "being left out",
+        "isolation",
+        "abandonment",
+        "forsaken",
+        "forsake"
+      ],
+      "examples": [
+        "nobody understands me",
+        "I have no one to talk to"
+      ]
+    },
+    "hopeless": {
+      "label": "hopeless or depressed",
+      "topics": [
+        "hopeless",
+        "hopelessness",
+        "despair",
+        "depression",
+        "depressed",
+        "being depressed",
+        "spiritual depression",
+        "anxiety and depression",
+        "discouragement",
+        "being discouraged",
+        "thoughts of suicide",
+        "suicide",
+        "giving up",
+        "do not give up",
+        "never giving up",
+        "pit",
+        "darkness"
+      ],
+      "examples": [
+        "I feel numb",
+        "nothing matters anymore",
+        "I can't see the point",
+        "everything feels empty"
+      ]
+    },
+    "angry": {
+      "label": "angry or frustrated",
+      "topics": [
+        "anger",
+        "angry",
+        "being angry",
+        "being anger",
+        "being mad",
+        "rage",
+        "frustration",
+        "irritation",
+        "resentment",
+        "harboring anger",
+        "lashing out in anger",
+        "controlling your anger",
+        "anger management",
+        "anger and forgiveness",
+        "be angry and sin not"
+      ]
+    },
+    "guilty": {
+      "label": "guilty or ashamed",
+      "topics": [
+        "guilt",
+        "feeling guilty",
+        "guilt and shame",
+        "shame",
+        "being ashamed",
+        "confession of sin",
+        "confessing sins",
+        "confess",
+        "confession",
+        "repenting",
+        "god forgives",
+        "forgiveness",
+        "forgiving self",
+        "forgiving yourself",
+        "releasing your burdens and guilt",
+        "gods mercy",
+        "mercy",
+        "unrepented sin"
+      ],
+      "examples": [
+        "I hurt someone I love and I feel terrible",
+        "I regret what I said",
+        "I did something wrong",
+        "I can't forgive myself",
+        "I messed up and it's my fault",
+        "I was cruel and I feel ashamed"
+      ]
+    },
+    "doubting": {
+      "label": "doubting or confused",
+      "topics": [
+        "questioning god",
+        "questioning your faith",
+        "self doubt",
+        "confused",
+        "confusion"
+      ],
+      "examples": [
+        "I'm not sure God is listening",
+        "I don't know what I believe anymore"
+      ]
+    },
+    "overwhelmed": {
+      "label": "overwhelmed",
+      "topics": [
+        "overwhelmed",
+        "being overwhelmed",
+        "burdens",
+        "burden",
+        "stress",
+        "overcoming stress",
+        "pressure",
+        "being too busy",
+        "busyness",
+        "releasing your burdens and guilt"
+      ]
+    },
+    "weary": {
+      "label": "tired or weary",
+      "topics": [
+        "tired",
+        "getting rest",
+        "rest",
+        "entering gods rest",
+        "sleep",
+        "sleeping",
+        "sleeplessness",
+        "insomnia",
+        "being restored",
+        "restore",
+        "restoration"
+      ],
+      "examples": [
+        "exhausted and burnt out",
+        "I can't sleep",
+        "so tired all the time",
+        "a flat, blah kind of day",
+        "meh, just getting through the day"
+      ]
+    },
+    "heartbroken": {
+      "label": "heartbroken",
+      "topics": [
+        "broken heart",
+        "broken hearted",
+        "broken hearts",
+        "brokenheart",
+        "brokenness",
+        "broken",
+        "heartbreak",
+        "heartache",
+        "healing a broken heart",
+        "breakups",
+        "break up",
+        "broken relationships",
+        "families broken",
+        "emotional healing"
+      ]
+    },
+    "hurt_by_others": {
+      "label": "hurt or treated unfairly",
+      "topics": [
+        "betrayal",
+        "betray",
+        "enemies",
+        "our enemies",
+        "enemy",
+        "deliverance from enemies",
+        "oppression",
+        "injustice",
+        "social injustice",
+        "false accusations",
+        "slander",
+        "gossip",
+        "gossip and lies",
+        "gossipers",
+        "hurtful words",
+        "people hurting you",
+        "pain and hurt",
+        "bullying",
+        "bully",
+        "emotional abuse",
+        "abuse",
+        "verbal abuse",
+        "haters",
+        "evil and wicked people",
+        "spiritual attack"
+      ]
+    },
+    "weak": {
+      "label": "weak, sick or in pain",
+      "topics": [
+        "weak",
+        "weakness",
+        "our weakness",
+        "weak in flesh",
+        "strength in god",
+        "gods strength",
+        "finding strength",
+        "strength",
+        "illness",
+        "being sick",
+        "sickness",
+        "sick people",
+        "healing",
+        "physical healing",
+        "healing prayer",
+        "prayer for healing",
+        "pain",
+        "dealing with pain",
+        "old age",
+        "aging",
+        "terminal illness",
+        "mental illness"
+      ]
+    },
+    "joyful": {
+      "label": "joyful",
+      "topics": [
+        "joy",
+        "joyful",
+        "happy",
+        "being happy",
+        "happiness",
+        "true happiness",
+        "delight",
+        "rejoice",
+        "rejoicing",
+        "celebrate",
+        "celebrating",
+        "celebration",
+        "celebrating life",
+        "enjoying life",
+        "enjoyment",
+        "laughter",
+        "laugh",
+        "laughing",
+        "humor and laughter",
+        "dance",
+        "dancing"
+      ],
+      "examples": [
+        "having a great day",
+        "so happy right now",
+        "excited and full of joy",
+        "we got wonderful news",
+        "we're expecting a baby",
+        "we just got engaged",
+        "celebrating something big today"
+      ]
+    },
+    "grateful": {
+      "label": "grateful",
+      "topics": [
+        "gratitude",
+        "grateful",
+        "gratefulness",
+        "being grateful",
+        "thankful",
+        "thankfulness",
+        "being thankful",
+        "thanks",
+        "thank you",
+        "give thanks",
+        "giving thanks",
+        "thanking god",
+        "thanksgiving",
+        "counting your blessings",
+        "being blessed",
+        "blessed",
+        "praise"
+      ],
+      "examples": [
+        "thank you God for this",
+        "so blessed right now",
+        "grateful for good news"
+      ]
+    },
+    "peaceful": {
+      "label": "peaceful or content",
+      "topics": [
+        "peace",
+        "gods peace",
+        "having peace",
+        "peace of mind",
+        "peace with god",
+        "calm",
+        "serenity",
+        "be still",
+        "stillness",
+        "quiet",
+        "being quiet",
+        "quiet time",
+        "contentment",
+        "being content"
+      ],
+      "examples": [
+        "calm and content today",
+        "a slow, quiet morning",
+        "everything feels still and good",
+        "relaxed and at peace"
+      ]
+    },
+    "hopeful": {
+      "label": "hopeful or waiting",
+      "topics": [
+        "waiting on god",
+        "waiting on the lord",
+        "how to wait on god",
+        "wait",
+        "waiting",
+        "expectancy",
+        "my future",
+        "our future",
+        "new beginnings",
+        "everything will be ok"
+      ]
+    }
+  }
+}
