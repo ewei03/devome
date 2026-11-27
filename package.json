@@ -7,7 +7,8 @@
     "dev": "tsx watch src/server.ts",
     "start": "tsx src/server.ts",
     "typecheck": "tsc --noEmit",
-    "build:emotions": "tsx scripts/build-emotion-map.ts"
+    "build:emotions": "tsx scripts/build-emotion-map.ts",
+    "download:whisper": "tsx scripts/download-whisper.ts"
   },
   "keywords": [],
   "author": "",

@@ -31,11 +31,23 @@ the AI model loads. After 10 idle minutes the model unloads to free the GPU.
 npm install
 winget install Ollama.Ollama     # once
 ollama pull qwen3.5:4b           # once, about 3 GB
+npm run download:whisper         # once, about 250 MB (optional: turns on voice input)
 npm run dev                      # http://localhost:3000
 ```
 
 To try a different local model, `ollama pull <name>` it and set `DEVOME_LLM=<name>` in `.env`
 (see `.env.example`). `phi4-mini` is faster and smaller, but its writing is plainer.
+
+## Voice input
+
+The **Speak** button records from the microphone. The browser converts the recording to 16 kHz audio and
+sends it to DevoMe's own server, where [Whisper](https://github.com/openai/whisper) (`small.en`, run with
+transformers.js) turns it into text on your computer. The voice never goes to an outside service. The
+text lands in the box so you can check it before finding your devotional. Recordings stop after
+90 seconds, and about 10 seconds of speech takes about 2 seconds to transcribe.
+
+For a smaller, faster but less accurate model, run `npm run download:whisper base.en` and delete
+`models/whisper-small.en`. The button only appears once a Whisper model is downloaded.
 
 ## The emotion map
 
@@ -74,10 +86,12 @@ ml\.venv\Scripts\python ml\export.py    # export to ONNX for the Node app
 - `src/local-llm.ts`: talks to the local AI model through Ollama
 - `src/feelings.ts`: crisis keyword check, plus emotion reading with DevoMe's own model as a fallback
 - `src/matcher.ts`: runs DevoMe's own model to match text to psalms
+- `src/speech.ts`: speech-to-text with Whisper, for voice input
 - `src/emotions.ts`: loads the emotion map and ranks psalms
 - `src/bible.ts`: translations list and Bible API lookup
 - `src/server.ts`: Express server (`POST /api/devotional`, `GET /api/translations`)
 - `scripts/build-emotion-map.ts`: builds the emotion map from OpenBible.info data
+- `scripts/download-whisper.ts`: downloads the Whisper speech model
 - `ml/`: training, testing and export scripts for DevoMe's own model
 - `public/index.html`: the web page
 

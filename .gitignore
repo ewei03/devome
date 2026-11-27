@@ -6,3 +6,6 @@ ml/.venv/
 ml/checkpoints/
 ml/data/
 ml/model/
+
+# Whisper speech model (re-download with: npm run download:whisper)
+models/whisper-*/
