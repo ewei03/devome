@@ -1,6 +1,6 @@
 """Step 3: export the fine-tuned model to ONNX so the Node app can run it (via transformers.js).
 
-Writes models/devome-psalms/ in the project root:
+Writes models/devome/ in the project root:
   config.json, tokenizer files, onnx/model.onnx
 and ml/data/parity.json: a few sentences with their Python embeddings, so the Node side can check
 it produces the same numbers.
@@ -18,7 +18,7 @@ from transformers import AutoModel, AutoTokenizer
 
 ML = Path(__file__).parent
 MODEL_DIR = ML / "model"
-OUT = ML.parent / "models" / "devome-psalms"
+OUT = ML.parent / "models" / "devome"
 
 PARITY_SENTENCES = [
     "I'm anxious about tomorrow and can't sleep.",

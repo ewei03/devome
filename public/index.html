@@ -204,7 +204,7 @@
     <div class="divider"></div>  </article>
 
   <footer class="credit">
-    Psalms chosen with topic data from <a href="https://www.openbible.info/topics" target="_blank" rel="noopener">OpenBible.info</a>,
+    Passages chosen with topic data from <a href="https://www.openbible.info/topics" target="_blank" rel="noopener">OpenBible.info</a>,
     <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.
   </footer>
 </main>
@@ -359,8 +359,8 @@
     }
   });
 
-  // Remember the last 20 psalms shown so the next devotional brings something new.
-  const RECENT_KEY = "devome.recentPsalms";
+  // Remember the last 20 passages shown so the next devotional brings something new.
+  const RECENT_KEY = "devome.recentPassages";
   const getRecent = () => JSON.parse(localStorage.getItem(RECENT_KEY) || "[]");
   const addRecent = (id) =>
     localStorage.setItem(RECENT_KEY, JSON.stringify([id, ...getRecent().filter((r) => r !== id)].slice(0, 20)));

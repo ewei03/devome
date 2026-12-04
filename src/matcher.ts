@@ -1,7 +1,7 @@
-// Runs DevoMe's own fine-tuned model (ml/train.py) to find psalms that match what someone wrote.
+// Runs DevoMe's own fine-tuned model (ml/train.py) to find passages that match what someone wrote.
 // The model turns text into a list of 384 numbers (an embedding) where similar meanings land close
-// together. Every Psalms passage was embedded ahead of time, so a search is one embedding plus
-// 1,209 dot products: a few milliseconds, no API calls.
+// together. Every passage was embedded ahead of time (ml/embed.py), so a search is one embedding plus
+// about 14,000 dot products: a few milliseconds, no API calls.
 
 import { env, pipeline } from "@huggingface/transformers";
 import { existsSync, readFileSync } from "node:fs";
@@ -10,11 +10,13 @@ import { fileURLToPath } from "node:url";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const MODELS = path.join(root, "models");
-const MODEL_NAME = "devome-psalms";
-const EMBEDDINGS = path.join(root, "data", "psalms-embeddings.json");
+const MODEL_NAME = "devome";
+const PASSAGES = path.join(root, "data", "bible-passages.json");
+const EMBEDDINGS = path.join(root, "data", "bible-embeddings.f16");
 
 export interface ModelMatch {
-  id: string; // e.g. "Psalm 34:17-18"
+  id: string; // e.g. "Psalm 34:17-18", "Romans 8:28"
+  book: string; // e.g. "Psalms"
   chapter: number;
   verseStart: number;
   verseEnd: number;
@@ -23,28 +25,38 @@ export interface ModelMatch {
 
 interface IndexedPassage {
   id: string;
+  book: string;
   chapter: number;
   verseStart: number;
   verseEnd: number;
   embedding: Float32Array;
 }
 
-/** True once ml/train.py and ml/export.py have produced the model and the embedded Psalms. */
+/** True once ml/train.py and ml/export.py have produced the model and the embedded passages. */
 export const modelAvailable = () =>
-  existsSync(path.join(MODELS, MODEL_NAME, "onnx", "model.onnx")) && existsSync(EMBEDDINGS);
+  existsSync(path.join(MODELS, MODEL_NAME, "onnx", "model.onnx")) && existsSync(PASSAGES) && existsSync(EMBEDDINGS);
+
+/** How a passage is shown and remembered, e.g. "Psalm 34:17-18" (one psalm, so singular) or "Romans 8:28". */
+export const passageId = (p: { book: string; chapter: number; verseStart: number; verseEnd: number }) =>
+  `${p.book === "Psalms" ? "Psalm" : p.book} ${p.chapter}:${p.verseStart}${p.verseEnd > p.verseStart ? `-${p.verseEnd}` : ""}`;
 
 let index: IndexedPassage[] | undefined;
 function getIndex(): IndexedPassage[] {
   if (index) return index;
-  const data = JSON.parse(readFileSync(EMBEDDINGS, "utf8")) as {
-    passages: { id: string; chapter: number; verseStart: number; verseEnd: number; embedding: number[] }[];
+  const data = JSON.parse(readFileSync(PASSAGES, "utf8")) as {
+    dimensions: number;
+    passages: { book: string; chapter: number; verseStart: number; verseEnd: number }[];
   };
-  return (index = data.passages.map((p) => ({
-    id: `Psalm ${p.chapter}:${p.verseStart}${p.verseEnd > p.verseStart ? `-${p.verseEnd}` : ""}`,
-    chapter: p.chapter,
-    verseStart: p.verseStart,
-    verseEnd: p.verseEnd,
-    embedding: Float32Array.from(p.embedding),
+  const bytes = readFileSync(EMBEDDINGS);
+  const all = Float32Array.from(new Float16Array(bytes.buffer, bytes.byteOffset, bytes.byteLength / 2));
+  const dims = data.dimensions;
+  if (all.length !== data.passages.length * dims) {
+    throw new Error("bible-embeddings.f16 doesn't match bible-passages.json: rebuild both with ml/embed.py");
+  }
+  return (index = data.passages.map((p, i) => ({
+    ...p,
+    id: passageId(p),
+    embedding: all.subarray(i * dims, (i + 1) * dims),
   })));
 }
 
@@ -79,13 +91,13 @@ const dot = (a: Float32Array, b: Float32Array) => {
 };
 
 const overlaps = (a: IndexedPassage, b: IndexedPassage) =>
-  a.chapter === b.chapter && a.verseStart <= b.verseEnd && b.verseStart <= a.verseEnd;
+  a.book === b.book && a.chapter === b.chapter && a.verseStart <= b.verseEnd && b.verseStart <= a.verseEnd;
 
 /**
- * Finds `count` psalms for what someone wrote: ranks all passages by similarity, drops recent and
+ * Finds `count` passages for what someone wrote: ranks all passages by similarity, drops recent and
  * overlapping ones, then samples from the best few (favouring the closest) for variety.
  */
-export async function matchPsalms(text: string, recent: string[] = [], count = 4): Promise<ModelMatch[]> {
+export async function matchPassages(text: string, recent: string[] = [], count = 4): Promise<ModelMatch[]> {
   const query = await embed(text);
   const recentSet = new Set(recent);
   const ranked = getIndex()
@@ -114,6 +126,7 @@ export async function matchPsalms(text: string, recent: string[] = [], count = 4
     .sort((a, b) => b.similarity - a.similarity)
     .map(({ p, similarity }) => ({
       id: p.id,
+      book: p.book,
       chapter: p.chapter,
       verseStart: p.verseStart,
       verseEnd: p.verseEnd,

@@ -1,20 +1,20 @@
 // Builds a devotional entirely on this computer:
 //   1. a local AI model (Ollama) reads how the person feels       -> emotions, summary, crisis flag
-//   2. DevoMe's own model + the emotion map shortlist 4 psalms     -> no AI service involved
+//   2. DevoMe's own model + the emotion map shortlist 4 passages   -> no AI service involved
 //   3. bible-api.com supplies the real text of each
-//   4. the local AI model picks the psalm that fits in context and writes the devotional
+//   4. the local AI model picks the passage that fits in context and writes the devotional
 
 import { z } from "zod";
 import { fetchPassage, type Passage } from "./bible.js";
 import { EMOTION_KEYS, emotionLabel, matchedLabels, rankPassages, type DetectedEmotion, type RankedPassage } from "./emotions.js";
 import { detectEmotions, soundsLikeCrisis } from "./feelings.js";
 import { askLocalModel, LocalModelUnavailable } from "./local-llm.js";
-import { matchPsalms, modelAvailable } from "./matcher.js";
+import { matchPassages, modelAvailable } from "./matcher.js";
 
 const PASTORAL_GUIDELINES = `You write daily devotionals: a warm, pastorally sensitive companion who helps people meet
-God in the Psalms on whatever kind of day they're having. You are gentle, honest and never preachy or dismissive.
+God in Scripture on whatever kind of day they're having. You are gentle, honest and never preachy or dismissive.
 You never tell people their feelings are wrong or that faith should make them feel better quickly.
-The Psalms hold lament as well as joy: meet people where they are. Write in plain, warm English.
+Scripture holds lament as well as joy: meet people where they are. Write in plain, warm English.
 Speak to the reader as "you" and never address them, or yourself, by any name.`;
 
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, Math.round(n)));
@@ -59,27 +59,27 @@ Return JSON with:
   }
 }
 
-// ---------- Step 2: shortlist psalms ----------
+// ---------- Step 2: shortlist passages ----------
 
 type Source = "model" | "emotion-map";
-type Shortlisted = Pick<RankedPassage, "id" | "chapter" | "verseStart" | "verseEnd"> & { source: Source };
+type Shortlisted = Pick<RankedPassage, "id" | "book" | "chapter" | "verseStart" | "verseEnd"> & { source: Source };
 
 const SHORTLIST_SIZE = 4;
 
 const overlaps = (a: Shortlisted, b: Shortlisted) =>
-  a.chapter === b.chapter && a.verseStart <= b.verseEnd && b.verseStart <= a.verseEnd;
+  a.book === b.book && a.chapter === b.chapter && a.verseStart <= b.verseEnd && b.verseStart <= a.verseEnd;
 
 /**
- * Shortlists psalms from two sources that cover each other's weak spots:
+ * Shortlists passages from two sources that cover each other's weak spots:
  *  - DevoMe's own model reads the person's exact words (good at specific situations, like betrayal by a friend)
- *  - the emotion map works from the detected emotions (good at clear themes, like guilt -> Psalms 32 and 51)
+ *  - the emotion map works from the detected emotions (good at clear themes, like guilt -> 1 John 1:9 or Psalm 51)
  * They alternate; if one source runs short, the other fills in. Without a trained model, the map does it all.
  */
 export async function shortlist(feeling: string, recent: string[], detected: DetectedEmotion[]) {
   const tag = (source: Source) => (p: Omit<Shortlisted, "source">): Shortlisted => ({ ...p, source });
   const fromMap = (avoid: string[]) => rankPassages(detected, avoid, SHORTLIST_SIZE).map(tag("emotion-map"));
   const fromModel = async (avoid: string[]) =>
-    modelAvailable() ? (await matchPsalms(feeling, avoid, SHORTLIST_SIZE)).map(tag("model")) : [];
+    modelAvailable() ? (await matchPassages(feeling, avoid, SHORTLIST_SIZE)).map(tag("model")) : [];
 
   const build = async (avoid: string[]) => {
     const [model, map] = [await fromModel(avoid), fromMap(avoid)];
@@ -108,7 +108,7 @@ const shuffle = <T,>(items: T[]) => {
   return a;
 };
 
-// ---------- Step 3: choose a psalm and write the devotional ----------
+// ---------- Step 3: choose a passage and write the devotional ----------
 
 const Devotional = z.object({
   chosen: z.number(),
@@ -132,12 +132,13 @@ async function writeDevotional(feeling: string, candidates: Passage[]) {
 ${feeling}
 </feeling>
 
-Here are ${candidates.length} psalm passages:
+Here are ${candidates.length} Bible passages:
 
 ${passages}
 
-1. Choose the ONE passage that best speaks to how they feel. Think about what it means in its psalm, not just its
-   words: skip one whose meaning doesn't fit (for example, God laughing at His enemies is not about joy).
+1. Choose the ONE passage that best speaks to how they feel. Think about what it means in its book and setting,
+   not just its words: skip one whose meaning doesn't fit (for example, God laughing at His enemies is not about
+   joy, and a warning or judgment spoken to someone else is not a comfort).
 2. Write the devotional around that passage. Speak to them as "you". If you quote scripture, copy the chosen
    passage's words exactly; never quote anything else.
 
@@ -157,17 +158,17 @@ export async function createDevotional(feeling: string, translation: string, rec
   const reading = await readFeeling(feeling);
 
   const ranked = shuffle(await shortlist(feeling, recent, reading.emotions));
-  if (!ranked.length) throw new Error("Couldn't find a psalm for that feeling.");
+  if (!ranked.length) throw new Error("Couldn't find a passage for that feeling.");
 
   const fetched = await Promise.all(
     ranked.map((r) =>
-      fetchPassage({ book: "Psalms", chapter: r.chapter, verseStart: r.verseStart, verseEnd: r.verseEnd }, translation).catch(() => null),
+      fetchPassage({ book: r.book, chapter: r.chapter, verseStart: r.verseStart, verseEnd: r.verseEnd }, translation).catch(() => null),
     ),
   );
   const candidates = ranked
     .map((r, i) => ({ ranked: r, passage: fetched[i] }))
     .filter((c): c is { ranked: Shortlisted; passage: Passage } => c.passage !== null);
-  if (!candidates.length) throw new Error("Couldn't load the psalm text. Please try again.");
+  if (!candidates.length) throw new Error("Couldn't load the passage text. Please try again.");
 
   const devotional = await writeDevotional(feeling, candidates.map((c) => c.passage));
   const chosen = candidates[clamp(devotional.chosen, 1, candidates.length) - 1];
@@ -178,7 +179,7 @@ export async function createDevotional(feeling: string, translation: string, rec
     emotions: reading.emotions.map((e) => emotionLabel(e.emotion)),
     passageId: chosen.ranked.id,
     matched: matchedLabels(chosen.ranked.id, reading.emotions), // why readers link it to these feelings
-    source: chosen.ranked.source, // which source suggested the chosen psalm
+    source: chosen.ranked.source, // which source suggested the chosen passage
     shortlist: candidates.map((c) => ({ id: c.ranked.id, source: c.ranked.source })),
     passage: chosen.passage,
     title: devotional.title,

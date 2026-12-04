@@ -1,4 +1,4 @@
-// Loads the Psalms emotion map (built by scripts/build-emotion-map.ts from OpenBible.info data)
+// Loads the Bible emotion map (built by scripts/build-emotion-map.ts from OpenBible.info data)
 // and ranks passages for a set of detected emotions.
 
 import { readFileSync } from "node:fs";
@@ -6,7 +6,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 interface MapPassage {
-  id: string; // e.g. "Psalm 34:17-18"
+  id: string; // e.g. "Psalm 34:17-18", "Romans 8:28"
+  book: string; // e.g. "Psalms"
   chapter: number;
   verseStart: number;
   verseEnd: number;
@@ -19,8 +20,9 @@ interface EmotionMap {
   passages: MapPassage[];
 }
 
-const file = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "data", "psalms-emotions.json");
+const file = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "data", "bible-emotions.json");
 const map = JSON.parse(readFileSync(file, "utf8")) as EmotionMap;
+const byId = new Map(map.passages.map((p) => [p.id, p]));
 
 export const EMOTION_KEYS = Object.keys(map.emotions) as [string, ...string[]];
 export const emotionLabel = (key: string) => map.emotions[key] ?? key;
@@ -32,6 +34,7 @@ export interface DetectedEmotion {
 
 export interface RankedPassage {
   id: string;
+  book: string;
   chapter: number;
   verseStart: number;
   verseEnd: number;
@@ -44,7 +47,7 @@ export interface RankedPassage {
 
 /** The person's emotions (as labels) that readers linked to this passage, strongest first. */
 export function matchedLabels(id: string, detected: DetectedEmotion[]): string[] {
-  const p = map.passages.find((x) => x.id === id);
+  const p = byId.get(id);
   if (!p) return [];
   return detected
     .filter((d) => p.scores[d.emotion])
@@ -53,12 +56,12 @@ export function matchedLabels(id: string, detected: DetectedEmotion[]): string[]
 }
 
 const overlaps = (a: MapPassage, b: MapPassage) =>
-  a.chapter === b.chapter && a.verseStart <= b.verseEnd && b.verseStart <= a.verseEnd;
+  a.book === b.book && a.chapter === b.chapter && a.verseStart <= b.verseEnd && b.verseStart <= a.verseEnd;
 
 /**
  * Picks `count` candidate passages: ranks every passage by how strongly it matches the emotions,
  * drops recently shown and overlapping ones, then samples from the top of the list (weighted by
- * score) so the same feeling doesn't always produce the same psalm.
+ * score) so the same feeling doesn't always produce the same passage.
  */
 export function rankPassages(detected: DetectedEmotion[], recent: string[] = [], count = 4): RankedPassage[] {
   const recentSet = new Set(recent);
@@ -90,6 +93,7 @@ export function rankPassages(detected: DetectedEmotion[], recent: string[] = [],
     .sort((a, b) => b.score - a.score)
     .map(({ p, score }) => ({
       id: p.id,
+      book: p.book,
       chapter: p.chapter,
       verseStart: p.verseStart,
       verseEnd: p.verseEnd,

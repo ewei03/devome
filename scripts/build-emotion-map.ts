@@ -1,7 +1,7 @@
-// Builds data/psalms-emotions.json: an emotion map of the Psalms.
+// Builds data/bible-emotions.json: an emotion map of the whole Bible.
 //
 // 1. Downloads OpenBible.info's topic scores (crowd votes linking topics to passages; CC BY 4.0).
-// 2. Keeps only the Psalms.
+// 2. Keeps passages within one chapter and at most MAX_VERSES long.
 // 3. Maps each topic to DevoMe's emotions using data/emotion-topics.json.
 // 4. Scores every passage per emotion and normalizes each emotion to 0-1.
 //
@@ -13,12 +13,15 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const SOURCE_URL = "https://a.openbible.info/data/topic-scores.zip";
-const MAX_VERSES = 20; // skip very long ranges (e.g. all of Psalm 119)
+const MAX_VERSES = 20; // skip very long ranges (e.g. all of Psalm 119); matches MAX_INDEX_VERSES in ml/prepare.py
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const mapping = JSON.parse(readFileSync(path.join(root, "data", "emotion-topics.json"), "utf8")) as {
   emotions: Record<string, { label: string; topics: string[] }>;
 };
+// OSIS book code (e.g. "1Cor") -> English book name (e.g. "1 Corinthians")
+const BOOKS = (JSON.parse(readFileSync(path.join(root, "data", "books.json"), "utf8")) as { books: Record<string, string> }).books;
+const BOOK_ORDER = new Map(Object.values(BOOKS).map((name, i) => [name, i]));
 
 // topic (lowercased) -> emotions it counts towards
 const topicToEmotions = new Map<string, string[]>();
@@ -37,10 +40,11 @@ const txtName = Object.keys(files).find((f) => f.endsWith(".txt"));
 if (!txtName) throw new Error("No .txt file in the zip");
 const lines = strFromU8(files[txtName]).split(/\r?\n/);
 
-// "Ps.34.17-Ps.34.18" or "Ps.91.1"
-const OSIS = /^Ps\.(\d+)\.(\d+)(?:-Ps\.(\d+)\.(\d+))?$/;
+// "Ps.34.17-Ps.34.18", "Ps.91.1" or "1Cor.13.4-1Cor.13.7"
+const OSIS = /^([1-3]?[A-Za-z]+)\.(\d+)\.(\d+)(?:-([1-3]?[A-Za-z]+)\.(\d+)\.(\d+))?$/;
 
 interface Entry {
+  book: string;
   chapter: number;
   verseStart: number;
   verseEnd: number;
@@ -54,12 +58,13 @@ for (const line of lines.slice(1)) {
   const [topicRaw, osis, scoreRaw] = line.split("\t");
   if (!topicRaw || !osis || !scoreRaw) continue;
   const m = OSIS.exec(osis.trim());
-  if (!m) continue; // not a Psalm
+  if (!m || !BOOKS[m[1]] || (m[4] && m[4] !== m[1])) continue; // unknown book, or spans two books
 
-  const chapter = Number(m[1]);
-  const verseStart = Number(m[2]);
-  const endChapter = m[3] ? Number(m[3]) : chapter;
-  const verseEnd = m[4] ? Number(m[4]) : verseStart;
+  const book = BOOKS[m[1]];
+  const chapter = Number(m[2]);
+  const verseStart = Number(m[3]);
+  const endChapter = m[5] ? Number(m[5]) : chapter;
+  const verseEnd = m[6] ? Number(m[6]) : verseStart;
   if (endChapter !== chapter) continue; // cross-chapter ranges are rare; skip them
   if (verseEnd - verseStart + 1 > MAX_VERSES) continue;
 
@@ -68,8 +73,9 @@ for (const line of lines.slice(1)) {
   if (!emotions) continue;
   matchedRows++;
 
-  const id = `${chapter}:${verseStart}${verseEnd > verseStart ? `-${verseEnd}` : ""}`;
-  const entry = passages.get(id) ?? { chapter, verseStart, verseEnd, raw: {}, topics: {} };
+  // Shown and remembered like this, e.g. "Psalm 34:17-18" or "Romans 8:28" (same as src/matcher.ts)
+  const id = `${book === "Psalms" ? "Psalm" : book} ${chapter}:${verseStart}${verseEnd > verseStart ? `-${verseEnd}` : ""}`;
+  const entry = passages.get(id) ?? { book, chapter, verseStart, verseEnd, raw: {}, topics: {} };
   for (const e of emotions) {
     entry.raw[e] = (entry.raw[e] ?? 0) + Number(scoreRaw);
     (entry.topics[e] ??= new Set()).add(topicRaw.trim());
@@ -90,9 +96,16 @@ const output = {
   generated: new Date().toISOString(),
   emotions: Object.fromEntries(Object.entries(mapping.emotions).map(([k, v]) => [k, v.label])),
   passages: [...passages.entries()]
-    .sort(([, a], [, b]) => a.chapter - b.chapter || a.verseStart - b.verseStart || a.verseEnd - b.verseEnd)
+    .sort(
+      ([, a], [, b]) =>
+        BOOK_ORDER.get(a.book)! - BOOK_ORDER.get(b.book)! ||
+        a.chapter - b.chapter ||
+        a.verseStart - b.verseStart ||
+        a.verseEnd - b.verseEnd,
+    )
     .map(([id, p]) => ({
-      id: `Psalm ${id}`,
+      id,
+      book: p.book,
       chapter: p.chapter,
       verseStart: p.verseStart,
       verseEnd: p.verseEnd,
@@ -103,10 +116,10 @@ const output = {
     })),
 };
 
-writeFileSync(path.join(root, "data", "psalms-emotions.json"), JSON.stringify(output, null, 1));
+writeFileSync(path.join(root, "data", "bible-emotions.json"), JSON.stringify(output, null, 1));
 
 // Summary
-console.log(`Matched ${matchedRows} topic links across ${output.passages.length} Psalms passages.`);
+console.log(`Matched ${matchedRows} topic links across ${output.passages.length} passages.`);
 for (const e of Object.keys(mapping.emotions)) {
   const top = output.passages
     .filter((p) => p.scores[e])

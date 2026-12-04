@@ -7,7 +7,7 @@ Downloads:
 Writes (to ml/data/):
   - pairs_train.jsonl  {"topic", "passage", "score"}  topic phrase -> passage text it was voted for
   - eval.json          held-out topics, the passage corpus, and which passages each topic was voted for
-  - psalms_index.json  every Psalms passage OpenBible links to anything (what the app searches)
+  - bible_index.json   every passage OpenBible links to anything, across the whole Bible (what the app searches)
 
 Run:  ml\\.venv\\Scripts\\python ml\\prepare.py
 """
@@ -26,6 +26,7 @@ WEB_URL = "https://ebible.org/Scriptures/eng-web_vpl.zip"
 WEB_USFM_URL = "https://ebible.org/Scriptures/eng-web_usfm.zip"  # only used for psalm headings
 DATA = Path(__file__).parent / "data"
 MAX_VERSES = 12  # longer passages are cut to their first 12 verses (the model reads ~250 words at most)
+MAX_INDEX_VERSES = 20  # passages longer than this aren't offered in the app (too long for one devotional)
 HOLDOUT_FRACTION = 0.1  # share of topics kept back to test the model on
 SEED = 42
 
@@ -42,6 +43,7 @@ BOOKS = {
     "Titus": "TIT", "Phlm": "PHM", "Heb": "HEB", "Jas": "JAM", "1Pet": "1PE", "2Pet": "2PE", "1John": "1JO",
     "2John": "2JO", "3John": "3JO", "Jude": "JUD", "Rev": "REV",
 }
+BOOK_NAMES = json.loads((Path(__file__).parent.parent / "data" / "books.json").read_text(encoding="utf-8"))["books"]
 OSIS = re.compile(r"^([1-3]?[A-Za-z]+)\.(\d+)\.(\d+)(?:-([1-3]?[A-Za-z]+)\.(\d+)\.(\d+))?$")
 
 
@@ -122,7 +124,7 @@ def main():
 
     links = []  # (topic, passage_id, text, score)
     passages = {}  # passage_id -> text
-    psalms = {}  # passage_id -> {chapter, verseStart, verseEnd}
+    index_refs = {}  # passage_id -> {book, chapter, verseStart, verseEnd}
     skipped = 0
     for row in rows:
         parts = row.split("\t")
@@ -142,8 +144,8 @@ def main():
         pid = osis
         passages[pid] = text
         links.append((topic, pid, score))
-        if book == "PSA" and end_ch == ch and ve - vs + 1 <= 20:
-            psalms[pid] = {"chapter": ch, "verseStart": vs, "verseEnd": ve}
+        if end_ch == ch and ve - vs + 1 <= MAX_INDEX_VERSES:
+            index_refs[pid] = {"book": BOOK_NAMES[m[1]], "chapter": ch, "verseStart": vs, "verseEnd": ve}
 
     print(f"{len(links):,} topic-passage links, {len(passages):,} distinct passages ({skipped} skipped)")
 
@@ -168,11 +170,12 @@ def main():
         json.dump({"corpus": passages, "relevant": relevant}, f)
     print(f"Test topics: {len(relevant):,} (never seen in training)")
 
-    index = [{"id": pid, **ref, "text": passages[pid]} for pid, ref in psalms.items()]
-    index.sort(key=lambda p: (p["chapter"], p["verseStart"], p["verseEnd"]))
-    with open(DATA / "psalms_index.json", "w", encoding="utf-8") as f:
+    book_order = {name: i for i, name in enumerate(BOOK_NAMES.values())}
+    index = [{"id": pid, **ref, "text": passages[pid]} for pid, ref in index_refs.items()]
+    index.sort(key=lambda p: (book_order[p["book"]], p["chapter"], p["verseStart"], p["verseEnd"]))
+    with open(DATA / "bible_index.json", "w", encoding="utf-8") as f:
         json.dump(index, f, ensure_ascii=False)
-    print(f"Psalms passages for the app to search: {len(index):,}")
+    print(f"Passages for the app to search: {len(index):,}")
 
 
 if __name__ == "__main__":
